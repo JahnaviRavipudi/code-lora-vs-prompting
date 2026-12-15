@@ -29,9 +29,27 @@ Each run prints a summary and writes per-problem records to `results/<run>.json`
 
 Generated code is untrusted. The harness limits time, memory and CPU, but it is not a security sandbox, so run evaluations in a throwaway environment such as Colab.
 
+## LoRA training
+
+`codetune.train` fine-tunes a LoRA adapter (rank 16, alpha 32, on all attention and MLP projections) on MBPP's train, validation and prompt splits. MBPP's test split is never touched.
+
+Each MBPP row is rewritten into HumanEval's shape, so training matches the evaluation task: the prompt is the imports and helpers, the function signature and a docstring built from the task text plus one example call; the completion is the reference function body. A pair is kept only if prompt + completion still passes all of its tests, so a conversion mistake can't turn into training data. The loss is computed on the completion tokens only.
+
+```bash
+python -m codetune.train --model Qwen/Qwen2.5-Coder-1.5B --out outputs/lora
+python -m codetune.evaluate --model Qwen/Qwen2.5-Coder-1.5B --adapter outputs/lora
+python -m codetune.report results   # prints the results table
+```
+
+Add `--load-in-4bit` to train QLoRA-style on smaller GPUs.
+
+## Run it on Colab
+
+[`notebooks/colab_lora_vs_prompting.ipynb`](notebooks/colab_lora_vs_prompting.ipynb) runs the baselines, trains the adapter, scores it, plots the training curve and builds the table, on a free T4.
+
 ## Results
 
-Coming next: LoRA training on MBPP and a Colab notebook that fills in this table.
+To be filled in from the Colab run.
 
 | Setup | pass@1 (greedy) | pass@1 (T=0.8, n=10) | pass@10 |
 |---|---|---|---|
@@ -47,7 +65,7 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-The tests cover the pass@k estimator against the combinatorial formula, the execution harness (pass, failure, syntax error, infinite loop, isolation between runs), post-processing, the prompt strategies, and scoring end to end. They run on every push and pull request and need no GPU.
+The tests cover the MBPP conversion (including Windows line endings, tabs, helper functions and stray docstrings), completion-only loss masking, the results table, the pass@k estimator against the combinatorial formula, the execution harness (pass, failure, syntax error, infinite loop, isolation between runs), post-processing, the prompt strategies, and scoring end to end. They run on every push and pull request and need no GPU.
 
 ## Layout
 
@@ -59,5 +77,10 @@ src/codetune/
 ├── prompts.py      # zero_shot / few_shot / guided
 ├── postprocess.py  # trim continuations to the function body
 ├── generate.py     # HF model loading (+ LoRA adapter), batched sampling
-└── evaluate.py     # CLI: generate, execute, score, save
+├── evaluate.py     # CLI: generate, execute, score, save
+├── data.py         # MBPP -> HumanEval-style pairs, verified by running their tests
+├── train.py        # CLI: LoRA fine-tuning with PEFT + Trainer
+└── report.py       # results/*.json -> Markdown table
+notebooks/
+└── colab_lora_vs_prompting.ipynb
 ```
