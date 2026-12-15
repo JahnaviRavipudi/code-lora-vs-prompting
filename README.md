@@ -29,9 +29,25 @@ Each run prints a summary and writes per-problem records to `results/<run>.json`
 
 Generated code is untrusted. The harness limits time, memory and CPU, but it is not a security sandbox, so run evaluations in a throwaway environment such as Colab.
 
+## Training data (MBPP)
+
+The LoRA adapter will be trained on MBPP, reshaped to look like HumanEval so the model learns the same task: continue a function from its signature and docstring.
+
+- Each MBPP row becomes a **prompt** (imports and helpers, the signature, and a docstring built from the task text plus one example call) and a **completion** (the reference body).
+- Every pair is run against the row's own tests and kept only if it still passes, so a conversion mistake can't turn into training data.
+- Only the train, validation and prompt splits are used. MBPP's test split stays untouched.
+- Rows that can't be split cleanly (syntax errors, one-line functions) are skipped and counted.
+
+```bash
+pip install -e ".[gpu]"
+python -m codetune.data --out data/mbpp_pairs.jsonl
+```
+
+This prints how many rows each split kept or dropped and writes the pairs as JSON lines. `tokenize_pair` masks the loss to the completion, so the model is only trained on the code it has to write.
+
 ## Results
 
-Coming next: LoRA training on MBPP and a Colab notebook that fills in this table.
+Coming next: the LoRA training script and a Colab notebook that fills in this table.
 
 | Setup | pass@1 (greedy) | pass@1 (T=0.8, n=10) | pass@10 |
 |---|---|---|---|
@@ -47,7 +63,7 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-The tests cover the pass@k estimator against the combinatorial formula, the execution harness (pass, failure, syntax error, infinite loop, isolation between runs), post-processing, the prompt strategies, and scoring end to end. They run on every push and pull request and need no GPU.
+The tests cover the pass@k estimator against the combinatorial formula, the execution harness (pass, failure, syntax error, infinite loop, isolation between runs), post-processing, the prompt strategies, scoring end to end, and the MBPP conversion and loss masking. They run on every push and pull request and need no GPU.
 
 ## Layout
 
@@ -59,5 +75,6 @@ src/codetune/
 ├── prompts.py      # zero_shot / few_shot / guided
 ├── postprocess.py  # trim continuations to the function body
 ├── generate.py     # HF model loading (+ LoRA adapter), batched sampling
+├── data.py         # MBPP -> HumanEval-style training pairs, verified
 └── evaluate.py     # CLI: generate, execute, score, save
 ```
