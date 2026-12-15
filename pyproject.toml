@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "codetune"
+version = "0.1.0"
+description = "LoRA fine-tuning vs prompt engineering for small code LLMs, measured with pass@k on HumanEval"
+requires-python = ">=3.10"
+dependencies = ["numpy"]
+
+[project.optional-dependencies]
+gpu = ["torch", "transformers>=4.44", "accelerate", "datasets", "peft>=0.12", "bitsandbytes"]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
