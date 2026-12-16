@@ -115,6 +115,12 @@ def save_pairs(pairs: list[Pair], path: str) -> None:
             f.write(json.dumps(asdict(p)) + "\n")
 
 
+def read_pairs(path: str) -> list[Pair]:
+    """Load pairs written by save_pairs (or `python -m codetune.data`)."""
+    with open(path) as f:
+        return [Pair(**json.loads(line)) for line in f if line.strip()]
+
+
 def tokenize_pair(tokenizer, pair: Pair, max_length: int = 512) -> dict:
     """Token ids for prompt + completion, with the loss masked to the completion only."""
     prompt_ids = tokenizer(pair.prompt, add_special_tokens=False)["input_ids"]

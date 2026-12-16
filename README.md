@@ -45,9 +45,21 @@ python -m codetune.data --out data/mbpp_pairs.jsonl
 
 This prints how many rows each split kept or dropped and writes the pairs as JSON lines. `tokenize_pair` masks the loss to the completion, so the model is only trained on the code it has to write.
 
+## LoRA training
+
+`codetune.train` fine-tunes a LoRA adapter on the MBPP pairs: rank 16, alpha 32, on every attention and MLP projection, which is under 1% of the model's weights. The loss covers only the completion tokens, and 10% of the pairs are held out to track validation loss each epoch.
+
+```bash
+python -m codetune.data --out data/mbpp_pairs.jsonl
+python -m codetune.train --model Qwen/Qwen2.5-Coder-1.5B --pairs data/mbpp_pairs.jsonl --out outputs/lora
+python -m codetune.evaluate --model Qwen/Qwen2.5-Coder-1.5B --adapter outputs/lora
+```
+
+The base model stays in fp32 with fp16 autocast and gradient checkpointing, which fits a free Colab T4. Add `--load-in-4bit` for QLoRA on smaller GPUs. The adapter is saved with `training_run.json`, which records the settings and the loss curve.
+
 ## Results
 
-Coming next: the LoRA training script and a Colab notebook that fills in this table.
+Coming next: a Colab notebook that runs everything and fills in this table.
 
 | Setup | pass@1 (greedy) | pass@1 (T=0.8, n=10) | pass@10 |
 |---|---|---|---|
@@ -63,7 +75,7 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-The tests cover the pass@k estimator against the combinatorial formula, the execution harness (pass, failure, syntax error, infinite loop, isolation between runs), post-processing, the prompt strategies, scoring end to end, and the MBPP conversion and loss masking. They run on every push and pull request and need no GPU.
+The tests cover the pass@k estimator against the combinatorial formula, the execution harness (pass, failure, syntax error, infinite loop, isolation between runs), post-processing, the prompt strategies, scoring end to end, the MBPP conversion and loss masking, and the training helpers (padding, held-out split). They run on every push and pull request and need no GPU.
 
 ## Layout
 
@@ -76,5 +88,6 @@ src/codetune/
 ├── postprocess.py  # trim continuations to the function body
 ├── generate.py     # HF model loading (+ LoRA adapter), batched sampling
 ├── data.py         # MBPP -> HumanEval-style training pairs, verified
+├── train.py        # LoRA fine-tuning with completion-only loss
 └── evaluate.py     # CLI: generate, execute, score, save
 ```

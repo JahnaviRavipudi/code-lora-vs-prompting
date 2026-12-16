@@ -1,6 +1,6 @@
 import json
 
-from codetune.data import Pair, mbpp_to_pair, pair_passes, save_pairs, tokenize_pair
+from codetune.data import Pair, mbpp_to_pair, pair_passes, read_pairs, save_pairs, tokenize_pair
 
 # Rows shaped like MBPP's (text, code, test_list), including its quirks:
 # Windows line endings, tabs, helper functions and imports before the target.
@@ -77,3 +77,4 @@ def test_saved_pairs_round_trip_as_jsonl(tmp_path):
     save_pairs(pairs, str(out))
     rows = [json.loads(line) for line in out.read_text().splitlines()]
     assert [Pair(**r) for r in rows] == pairs
+    assert read_pairs(str(out)) == pairs
