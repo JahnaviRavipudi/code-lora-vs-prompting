@@ -61,12 +61,16 @@ The base model stays in fp32 with fp16 autocast and gradient checkpointing, whic
 
 Coming next: a Colab notebook that runs everything and fills in this table.
 
+<!-- results:start -->
 | Setup | pass@1 (greedy) | pass@1 (T=0.8, n=10) | pass@10 |
 |---|---|---|---|
 | Zero-shot | | | |
 | Few-shot | | | |
 | Guided | | | |
 | LoRA | | | |
+<!-- results:end -->
+
+`python -m codetune.report --update-readme` rebuilds this table from the files in `results/`. It only uses runs on all 164 HumanEval problems, so a quick `--limit` run never ends up next to a full one.
 
 ## Tests
 
@@ -75,7 +79,7 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-The tests cover the pass@k estimator against the combinatorial formula, the execution harness (pass, failure, syntax error, infinite loop, isolation between runs), post-processing, the prompt strategies, scoring end to end, the MBPP conversion and loss masking, and the training helpers (padding, held-out split). They run on every push and pull request and need no GPU.
+The tests cover the pass@k estimator against the combinatorial formula, the execution harness (pass, failure, syntax error, infinite loop, isolation between runs), post-processing, the prompt strategies, scoring end to end, the MBPP conversion and loss masking, the training helpers (padding, held-out split), and the results table. They run on every push and pull request and need no GPU.
 
 ## Layout
 
@@ -89,5 +93,6 @@ src/codetune/
 ├── generate.py     # HF model loading (+ LoRA adapter), batched sampling
 ├── data.py         # MBPP -> HumanEval-style training pairs, verified
 ├── train.py        # LoRA fine-tuning with completion-only loss
+├── report.py       # results/*.json -> the README table
 └── evaluate.py     # CLI: generate, execute, score, save
 ```
