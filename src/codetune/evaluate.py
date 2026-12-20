@@ -53,6 +53,18 @@ def summarize(records: list[dict], ks: list[int]) -> dict:
     }
 
 
+def run_name(model: str, strategy: str, adapter: str | None, n_samples: int,
+             temperature: float, limit: int | None = None) -> str:
+    """File name for a run, unique per setup so runs don't overwrite each other.
+
+    LoRA runs keep the strategy (LoRA + few-shot is its own setup), and runs on
+    a subset of problems get a suffix so a quick check never replaces a full run.
+    """
+    setup = f"lora-{strategy}" if adapter else strategy
+    name = f"{Path(model).name}_{setup}_n{n_samples}_t{temperature}"
+    return f"{name}_limit{limit}" if limit else name
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--model", default="Qwen/Qwen2.5-Coder-1.5B")
@@ -80,11 +92,11 @@ def main() -> None:
     records = score_completions(problems, completions)
     scores = summarize(records, args.k)
 
-    run_name = f"{Path(args.model).name}_{'lora' if args.adapter else args.strategy}_n{args.n_samples}_t{args.temperature}"
+    name = run_name(args.model, args.strategy, args.adapter, args.n_samples, args.temperature, args.limit)
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     summary = {
-        "run": run_name,
+        "run": name,
         "model": args.model,
         "adapter": args.adapter,
         "strategy": args.strategy,
@@ -94,7 +106,7 @@ def main() -> None:
         "seconds": round(time.time() - start, 1),
         **scores,
     }
-    (out_dir / f"{run_name}.json").write_text(json.dumps({"summary": summary, "records": records}, indent=2))
+    (out_dir / f"{name}.json").write_text(json.dumps({"summary": summary, "records": records}, indent=2))
     print(json.dumps(summary, indent=2))
 
 
