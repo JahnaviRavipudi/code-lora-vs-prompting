@@ -59,7 +59,7 @@ The base model stays in fp32 with fp16 autocast and gradient checkpointing, whic
 
 ## Results
 
-Coming next: a Colab notebook that runs everything and fills in this table.
+Not run yet. [`notebooks/colab_lora_vs_prompting.ipynb`](notebooks/colab_lora_vs_prompting.ipynb) does the whole thing on a free Colab T4: the three baselines, the MBPP data, LoRA training, scoring the adapter, and this table plus a training-loss plot.
 
 <!-- results:start -->
 | Setup | pass@1 (greedy) | pass@1 (T=0.8, n=10) | pass@10 |
